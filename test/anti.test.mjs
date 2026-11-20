@@ -78,3 +78,25 @@ test("without a key, and for subcommands, AGY runs unchanged", (t) => {
   const models = run("bin/jev-anti.mjs", ["models"], { TYPESAFE_API_KEY: "test" });
   assert.deepEqual([models.args, models.url], [["models"], null]);
 });
+
+test("zsh integration forwards ordinary agy calls and preserves native bypass", {
+  skip: spawnSync("zsh", ["--version"]).status !== 0,
+}, (t) => {
+  const { temp } = fakeAgy(t);
+  const record = join(temp, "routed.json");
+  writeFileSync(join(temp, "jev-agy"), `#!/usr/bin/env node
+require("fs").writeFileSync(${JSON.stringify(record)}, JSON.stringify(process.argv.slice(2)));
+process.exit(37);
+`);
+  chmodSync(join(temp, "jev-agy"), 0o755);
+  const env = { PATH: `${temp}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: temp };
+  const helper = join(root, "src/agy-shell.zsh");
+  const args = ["--dangerously-skip-permissions", "--model", "gemini-4-argon-high", "-p", "a quoted prompt with spaces"];
+  const routed = spawnSync("zsh", ["-f", "-c", 'alias agy=false\nsource "$1"\nsource "$1"\nshift\nagy "$@"', "test", helper, ...args], { env });
+  assert.equal(routed.status, 37, routed.stderr?.toString());
+  assert.deepEqual(JSON.parse(readFileSync(record, "utf8")), args);
+
+  const native = spawnSync("zsh", ["-f", "-c", 'source "$1"\ncommand agy models', "test", helper], { env });
+  assert.equal(native.status, 44, native.stderr?.toString());
+  assert.deepEqual(JSON.parse(readFileSync(join(temp, "launch.json"), "utf8")).args, ["models"]);
+});

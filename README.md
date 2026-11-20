@@ -104,6 +104,17 @@ For a local checkout, `npm link` installs the commands. Without it, run
 the picker pauses routing; selecting **Jev Router (auto)** resumes it. `-p`/`--print` prompts
 are routed the same way.
 
+To use the same integration with the ordinary `agy` command in zsh, add this to
+your shell startup file (after installing or linking the package globally):
+
+```zsh
+source "$(npm root -g)/jev-router/src/agy-shell.zsh"
+```
+
+New shells then route `agy` through `jev-agy`, including prompts and permission flags.
+`command agy` invokes the native executable directly. `agy models`, `agy update` and
+the other maintenance subcommands still run through the native CLI.
+
 Each fresh decision is the first line of the answer. It appears as soon as Jev decides
 (about 0.5 s), before the model's first token, which can take much longer:
 
