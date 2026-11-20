@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, realpathSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { AGY_AUTO_MODEL, AGY_DEFAULT_UPSTREAM, startAgyProxy } from "./agy-proxy.mjs";
 import { loadEnv } from "./codex-cli.mjs";
 import { checkKey } from "./credentials.mjs";
@@ -22,6 +23,9 @@ export function resolveAnti(path = process.env.PATH ?? "", names = ["agy", "anti
         const file = join(dir.replace(/^"|"$/g, ""), `${name}${ext}`);
         try {
           accessSync(file, constants.X_OK);
+          // Orca Chat resolves `agy` directly. Its dedicated PATH shim points at this
+          // launcher, so skip that entry when looking for the real native executable.
+          if (realpathSync(file) === fileURLToPath(new URL("../bin/jev-anti.mjs", import.meta.url))) continue;
           return { file, shell: /\.(cmd|bat)$/i.test(file) };
         } catch { /* Keep searching. */ }
       }
@@ -38,7 +42,23 @@ export function antiFlag(args, name) {
  * Arguments for a routed session. The user's own `--model` wins; otherwise the session starts
  * on the Jev Router row, which the proxy adds to AGY's native model picker.
  */
-export const antiArgs = (args) => (antiFlag(args, "--model") ? args : ["--model", AGY_AUTO_MODEL, ...args]);
+export function antiArgs(args, proxyUrl) {
+  if (args[0] === "acp") {
+    // ACP selects models with session/set_model. Its API endpoint is a CLI flag.
+    return proxyUrl ? [...args, "--cloud_code_endpoint", proxyUrl] : args;
+  }
+  return antiFlag(args, "--model") ? args : ["--model", AGY_AUTO_MODEL, ...args];
+}
+
+export function antiUpstream(args, env = process.env) {
+  let upstream = env.CLOUD_CODE_URL || AGY_DEFAULT_UPSTREAM;
+  if (args[0] !== "acp") return upstream;
+  for (let index = 1; index < args.length; index++) {
+    if (args[index] === "--cloud_code_endpoint") upstream = args[++index];
+    else if (args[index].startsWith("--cloud_code_endpoint=")) upstream = args[index].slice("--cloud_code_endpoint=".length);
+  }
+  return upstream;
+}
 
 function execute(command, args, env = process.env) {
   return new Promise((resolve) => {
@@ -69,11 +89,11 @@ export async function runAnti(args = process.argv.slice(2)) {
   // proxy's upstream, and the override is given to the child only.
   const proxy = await startAgyProxy({
     ...executionWorkspace('antigravity', args),
-    upstream: process.env.CLOUD_CODE_URL || AGY_DEFAULT_UPSTREAM,
+    upstream: antiUpstream(args),
     statusId: `agy-${process.pid}`,
   });
   try {
-    return await execute(command, antiArgs(args), {
+    return await execute(command, antiArgs(args, `http://127.0.0.1:${proxy.port}`), {
       ...process.env,
       CLOUD_CODE_URL: `http://127.0.0.1:${proxy.port}`,
     });

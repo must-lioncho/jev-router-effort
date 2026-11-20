@@ -115,6 +115,16 @@ New shells then route `agy` through `jev-agy`, including prompts and permission 
 `command agy` invokes the native executable directly. `agy models`, `agy update` and
 the other maintenance subcommands still run through the native CLI.
 
+`jev-agy acp --stdio` also supports AGY's native chat protocol. It configures ACP's
+`--cloud_code_endpoint` flag for the proxy. The chat client selects `jev-router` through
+the ACP model picker, which lists **Jev Router (auto)**.
+
+Orca's host-backed AGY chat resolves `agy` directly from its agent-specific `PATH`.
+To connect it, place an `agy` symlink to this package's `bin/jev-anti.mjs` in a separate
+directory ahead of the native binary in that `PATH`. The launcher skips its own symlink
+when locating native AGY. Set Orca's AGY terminal Command to `jev-agy` as well. These
+settings apply to new chat and terminal sessions.
+
 Each fresh decision is the first line of the answer. It appears as soon as Jev decides
 (about 0.5 s), before the model's first token, which can take much longer:
 

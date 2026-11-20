@@ -3,9 +3,10 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { antiArgs, antiFlag, resolveAnti } from "../src/anti-cli.mjs";
+import { antiArgs, antiFlag, antiUpstream, resolveAnti } from "../src/anti-cli.mjs";
+import { AGY_DEFAULT_UPSTREAM } from "../src/agy-proxy.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 
@@ -15,6 +16,16 @@ test("starts on the Jev Router row unless the user chose a model", () => {
   assert.deepEqual(antiArgs(["--model", "claude-sonnet-4-6"]), ["--model", "claude-sonnet-4-6"]);
   assert.deepEqual(antiArgs(["--model=gemini-3.1-pro-low"]), ["--model=gemini-3.1-pro-low"]);
   assert.equal(antiFlag(["--effort", "high"], "--model"), false);
+});
+
+test("ACP uses its endpoint flag and selects models through the protocol", () => {
+  const proxy = "http://127.0.0.1:12345";
+  assert.deepEqual(antiArgs(["acp", "--stdio"], proxy), ["acp", "--stdio", "--cloud_code_endpoint", proxy]);
+  assert.deepEqual(antiArgs(["acp"]), ["acp"]);
+  assert.equal(antiUpstream(["acp"], {}), AGY_DEFAULT_UPSTREAM);
+  assert.equal(antiUpstream(["acp"], { CLOUD_CODE_URL: "https://env.example" }), "https://env.example");
+  assert.equal(antiUpstream(["acp", "--cloud_code_endpoint", "https://first.example", "--cloud_code_endpoint=https://last.example"], {}), "https://last.example");
+  assert.equal(antiUpstream(["-p", "--cloud_code_endpoint=https://prompt.example"], {}), AGY_DEFAULT_UPSTREAM);
 });
 
 test("aliases dispatch to the AGY CLI and do not rename the upstream executable", () => {
@@ -58,6 +69,15 @@ test("prefers the official agy binary over the antigravity name", (t) => {
   assert.equal(resolveAnti(temp)?.file, join(temp, "antigravity"));
 });
 
+test("native executable discovery skips the Orca PATH shim", { skip: process.platform === "win32" }, (t) => {
+  const { temp } = fakeAgy(t);
+  const shim = join(temp, "shim");
+  mkdirSync(shim);
+  symlinkSync(join(root, "bin/jev-anti.mjs"), join(shim, "agy"));
+  assert.equal(resolveAnti(`${shim}:${temp}`)?.file, join(temp, "agy"));
+  assert.equal(resolveAnti(shim), null, "the launcher must never launch itself recursively");
+});
+
 test("with a Jev key every entry point routes the native UI through the proxy", (t) => {
   const { run } = fakeAgy(t);
   for (const [entry, ...args] of [["bin/jev.mjs", "-A"], ["bin/jev-anti.mjs"]]) {
@@ -69,6 +89,9 @@ test("with a Jev key every entry point routes the native UI through the proxy", 
   const manual = run("bin/jev-anti.mjs", ["--model", "claude-sonnet-4-6"], { TYPESAFE_API_KEY: "test" });
   assert.deepEqual(manual.args, ["--model", "claude-sonnet-4-6"]);
   assert.match(manual.url, /^http:\/\/127\.0\.0\.1:/, "manual sessions keep the picker's Jev Router row");
+  const chat = run("bin/jev-anti.mjs", ["acp", "--stdio"], { TYPESAFE_API_KEY: "test" });
+  assert.equal(chat.status, 44);
+  assert.deepEqual(chat.args, ["acp", "--stdio", "--cloud_code_endpoint", chat.url]);
 });
 
 test("without a key, and for subcommands, AGY runs unchanged", (t) => {
