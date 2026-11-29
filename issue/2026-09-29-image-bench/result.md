@@ -1,6 +1,6 @@
 # Image-reading benchmark: agy / claude / codex / GLM
 
-Date: 2026-09-29, 18:21-18:43 IST (12:51-13:13 UTC). Intent: [Intend-image-bench.md](Intend-image-bench.md). Directive: [DIRECTIVE-image-bench.md](DIRECTIVE-image-bench.md).
+Date: 2026-09-29, 18:21-18:43 IST (12:51-13:13 UTC). Intent: [intend.md](intend.md). Directive: [directive.md](directive.md).
 Raw data (scripts, every stdout/stderr, timings, grades):
 `/private/tmp/claude-501/-Users-lioncho-Work-lion-personal-jev-router/b43ef7a4-dd7d-4d8e-86aa-7e227b863fa4/scratchpad/bench/` (`harness.mjs`, `results.jsonl`, `runs/`, `scored.json`, `grades.json`, `floor.log`).
 

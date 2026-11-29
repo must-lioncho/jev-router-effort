@@ -1,6 +1,6 @@
 # Directive: fast visible decision for `jev-glm`
 
-Source of intent: [Intend-glm.md](Intend-glm.md).
+Source of intent: [intend.md](intend.md).
 
 The ZAI CLI renders a **tool call** the moment its stream ends, and `echo` is on its
 read-only list, so it runs without confirmation. The proxy therefore answers the first
@@ -27,6 +27,6 @@ proxy strips the synthetic exchange and forwards the real request to the routed 
    requests get a JSON tool-call response.
 4. **Verification**: an independent QA sub-agent drives the real `jev-glm` TUI in a pty and
    measures Enter → `[Jev] routed` visible in the chat area, three tries, target < 0.5 s
-   on all three. Miss → `DROP_REPORT_GLM_LATENCY.md` is updated with the result.
+   on all three. Miss → `result.md` is updated with the result.
 5. **Docs**: README (EN/KR) GLM section describes the echo line and that the model never
    sees it.

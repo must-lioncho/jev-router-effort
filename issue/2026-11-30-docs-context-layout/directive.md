@@ -1,0 +1,3 @@
+# Directive
+
+Checkpoint first: `refs/jev/checkpoints/docs-context-layout/20261129T190317850Z-567adda81fcb` (commit `567adda81fcb`, HEAD `94d3668`). Another session was writing in this checkout at the same time (`README.md`, `README.kr.md`, `package.json`, `package-lock.json`, `src/codex-proxy.mjs`, `test/codex-service-tier.test.mjs` and new Hermes files uncommitted). Do not touch those files. Move only tracked, unmodified documents with `git mv`. Record moves that need those files as pending in `CONTEXT.md`. Keep `Intend.md` and `DIRECTIVE.md` at the root because code comments, tests and evidence cite them. Commit only this issue's paths.

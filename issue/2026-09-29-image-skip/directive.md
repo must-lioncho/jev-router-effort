@@ -1,6 +1,6 @@
 # Directive: skip image description when the prompt text is ≥ 200 characters
 
-Source of intent: [Intend-image-skip.md](Intend-image-skip.md). Read it first.
+Source of intent: [intend.md](intend.md). Read it first.
 
 1. **Shared rule (`src/image-describe.mjs`)**
    - `DESCRIBE_PROMPT_MIN_CHARS = 200`.

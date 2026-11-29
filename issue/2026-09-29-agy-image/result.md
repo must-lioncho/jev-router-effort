@@ -1,7 +1,7 @@
 # Drop report: image-aware routing for `jev-agy`
 
-Date: 2026-09-29. Serves [Intend-agy-image.md](Intend-agy-image.md) via
-[DIRECTIVE-agy-image.md](DIRECTIVE-agy-image.md). Nothing committed.
+Date: 2026-09-29. Serves [intend.md](intend.md) via
+[directive.md](directive.md). Nothing committed.
 
 ## Evidence
 
@@ -206,6 +206,6 @@ it.
 
 ## QA verdict
 
-Independent QA sub-agent, scored against `Intend-agy-image.md`: loop 1 87 (DENY), loop 2 88
+Independent QA sub-agent, scored against `intend.md`: loop 1 87 (DENY), loop 2 88
 (DENY), loop 3 **94 (PASS)**. After the pass, the image-rejection resend returns early when
 AGY has already closed the connection.

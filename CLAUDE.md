@@ -4,7 +4,7 @@ Read `Intend.md` and `DIRECTIVE.md` for this project. `jev-router-improver` owns
 
 The tested owner invocation is native `claude --agent jev-router-improver --model claude-opus-5-5`. Use that exact configuration when delegating maintenance; discovery in another runtime does not mean its tier-mapped model is a tested equivalent. The owner has no code-level host gate. Re-test a different model/host before treating it as supported.
 
-Use `Analyzer/` for local evidence and `docs/` for reviewable routing criteria. Keep raw sessions, feedback text and private identifiers out of Git and published packages. Create `issue/YYYY-MM-DD-*/intend.md`, `directive.md` and `result.md` for each change; run relevant regression checks and make one scoped commit when that issue is complete.
+Use `Analyzer/` for local evidence. `CONTEXT.md` owns context loading and document placement: load only its allowlist (never `docs/research/` or `docs/assets/`), keep one spec per code unit at `docs/spec/<code path>.md`, and write nothing else at the root or in `docs/`. Keep raw sessions, feedback text and private identifiers out of Git and published packages. Create `issue/YYYY-MM-DD-*/intend.md`, `directive.md` and `result.md` for each change; run relevant regression checks and make one scoped commit when that issue is complete.
 
 Before complex work, create and verify a Git checkpoint that preserves existing tracked/untracked work and staging. Use commits, not automatic worktrees. Preserve unrelated edits and coordinate one writer per file. Transfer task objective, failures and checkpoint receipt when delegating through Orca; record actual delivery and completion separately.
 

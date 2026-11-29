@@ -1,6 +1,6 @@
 # Directive: image-reading benchmark across agy / claude / codex / GLM
 
-Source of intent: [Intend-image-bench.md](Intend-image-bench.md). Read it first.
+Source of intent: [intend.md](intend.md). Read it first.
 
 Work in `/private/tmp/claude-501/-Users-lioncho-Work-lion-personal-jev-router/b43ef7a4-dd7d-4d8e-86aa-7e227b863fa4/scratchpad/bench/`.
 Write every script, raw output and timing there.
@@ -43,8 +43,8 @@ Write every script, raw output and timing there.
    - B: have a separate grader sub-agent score the anonymised answers blind, 1–5, with
      the rubric from the intent file.
 6. **Report**
-   - Write `BENCH_IMAGE.md` in the repo root.
-   - Keep `Intend-image-bench.md` accurate: if a planned measurement turned out to be
+   - Write `result.md` in this issue folder.
+   - Keep `intend.md` accurate: if a planned measurement turned out to be
      impossible, say so in the report. Do not delete it from the plan.
 
 ## Rules

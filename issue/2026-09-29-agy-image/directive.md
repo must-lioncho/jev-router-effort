@@ -1,6 +1,6 @@
 # Directive: image-aware routing and forwarding for `jev-agy`
 
-Source of intent: [Intend-agy-image.md](Intend-agy-image.md). Read it first; QA scores
+Source of intent: [intend.md](intend.md). Read it first; QA scores
 against it.
 
 0. **Evidence first (no code).** Find AGY's local conversation/trajectory store for the
@@ -8,7 +8,7 @@ against it.
    for recent files mentioning `orca-paste-1790680433453`). Record whether the model called a
    file/image viewer on that PNG. Also confirm with `JEV_DUMP=<scratch>/dump` on one real
    `jev-agy -p` run that a pasted path arrives as plain text with no `inlineData`. Write the
-   findings into `DROP_REPORT_AGY_IMAGE.md` (§ Evidence) regardless of outcome.
+   findings into `result.md` (§ Evidence) regardless of outcome.
 
 1. **Image extraction (`src/agy-proxy.mjs`)**
    - `agyImagePaths(prompt)`: absolute paths ending in `png|jpg|jpeg|gif|webp`
@@ -45,7 +45,7 @@ against it.
    real screenshot whose content cannot be guessed from the file name (make one with
    `screencapture` of a window with distinctive text). Confirm (a) the answer mentions that
    text, (b) the decision file's `jev.request.state.request` contains `[image: …]`,
-   (c) measured `imageMs`. Paste the evidence into `DROP_REPORT_AGY_IMAGE.md` (§ Result).
+   (c) measured `imageMs`. Paste the evidence into `result.md` (§ Result).
 
 5. **Docs**: README.md and README.kr.md AGY section: image paths are attached for the
    model and described for Jev; state the measured latency cost and fail-open behaviour.

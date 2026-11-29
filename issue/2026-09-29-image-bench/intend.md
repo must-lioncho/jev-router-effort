@@ -58,7 +58,7 @@ setting. Effort is not a variable in this test.
 
 ## Output
 
-`BENCH_IMAGE.md` contains:
+`result.md` contains:
 - a table for evaluation 1 and a table for evaluation 2, with the exact commands used;
 - a ranking by speed, and by speed at accuracy 4/4 on A;
 - a one-paragraph recommendation for the router's description step, with the

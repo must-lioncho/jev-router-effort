@@ -1,4 +1,6 @@
-"""Intent: `jev -A`, `jev-a`, `jev-anti`, and `jev-antigravity` open the
+# Intent
+
+`jev -A`, `jev-a`, `jev-anti`, and `jev-antigravity` open the
 real Antigravity terminal UI, just as `jev-claude` and `jev-codex` open their
 respective CLIs. Do not replace that UI with a homegrown `anti>` prompt.
 
@@ -9,4 +11,3 @@ before launching Antigravity, without altering the user's CLI configuration.
 
 Acceptance: update the directive and documentation, exercise the real native
 terminal and all executable aliases, and pass the existing test suite.
-"""
