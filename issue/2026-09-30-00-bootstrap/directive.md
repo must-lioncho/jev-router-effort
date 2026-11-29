@@ -1,6 +1,6 @@
 # Implementation directive
 
-Read `Intend.md`. Work in this checkout; preserve unrelated files and other sessions' edits. The initial workspace was checkpointed at `refs/jev/checkpoints/20260930-bootstrap` (`6b932c984a7498275fe0f0a0585af940a4a42429`) without changing HEAD, staging or working files.
+Read `intend.md` in this folder. Work in this checkout; preserve unrelated files and other sessions' edits. The initial workspace was checkpointed at `refs/jev/checkpoints/20260930-bootstrap` (`6b932c984a7498275fe0f0a0585af940a4a42429`) without changing HEAD, staging or working files.
 
 ## Work and ownership
 

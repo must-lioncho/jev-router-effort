@@ -1,6 +1,6 @@
 # Execution safeguards: checkpoint and Orca handoff
 
-Contract for `src/checkpoint.mjs` and `src/handoff.mjs`. Root `Intend.md` items 4 and 5 are the
+Contract for `src/checkpoint.mjs` and `src/handoff.mjs`. `issue/2026-09-30-00-bootstrap/intend.md` items 4 and 5 are the
 source of intent: a Git checkpoint commit before complex work, and cross-CLI execution through
 Orca with one writer per task.
 
@@ -61,7 +61,7 @@ pass name them; they are excluded, the add is retried, and they are listed in `u
 `Jev-Unreadable:` trailer. A tracked unreadable file keeps its index version in the snapshot,
 never a deletion. An `add` failure that names no new unreadable path is still `add_failed`.
 
-The runtime turns any refusal into a held request (HTTP 409) by default, as `Intend.md` item 5
+The runtime turns any refusal into a held request (HTTP 409) by default, as `issue/2026-09-30-00-bootstrap/intend.md` item 5
 requires. `checkpointOptions.onFailure: "warn"` in the runtime configuration lets local
 execution continue instead, and the per-turn note then ends with `Checkpoint FAILED, no recovery
 point for this turn: <error>`. A cross-CLI handoff always needs a receipt and stays held.

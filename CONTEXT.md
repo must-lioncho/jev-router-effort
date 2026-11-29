@@ -9,8 +9,7 @@ This file decides two things: which paths an agent loads as context, and where a
 CLAUDE.md
 AGENTS.md
 CONTEXT.md
-Intend.md
-DIRECTIVE.md
+issue/2026-09-30-00-bootstrap/intend.md   # founding intent, cited by code
 README.md
 src/
 bin/
@@ -56,7 +55,7 @@ node_modules/
 | User guides (Q&A, story pages) | `docs/guide/` | no |
 | Data read by code | `docs/routing-policy.json` (existing path, read by `Analyzer/`) | yes |
 
-- The repository root holds only `README*.md`, `CLAUDE.md`, `AGENTS.md`, `CONTEXT.md`, `Intend.md`, `DIRECTIVE.md`, `LICENSE` and package files. `Intend.md` and `DIRECTIVE.md` are the project-wide contract. Code comments, tests and evidence cite them, so they stay at the root.
+- The repository root holds only `README*.md`, `CLAUDE.md`, `AGENTS.md`, `CONTEXT.md`, `LICENSE` and package files. The founding intent and directive live in `issue/2026-09-30-00-bootstrap/`. Code comments cite that `intend.md` by item number; update those comments if it moves.
 - Do not create task-specific `Intend-*.md`, `DIRECTIVE-*.md`, drop reports or bench reports at the root or in `docs/`. Put them in an issue folder.
 - Do not copy one document into two places. An issue `result.md` links to a research or spec file instead of repeating it.
 

@@ -122,7 +122,7 @@ export function createTaskRuntime({ cli, route, cwd = process.cwd(), workspaceEr
         if (!task.checkpoint?.ok || !task.checkpoint.commit || !task.checkpoint.ref) throw new Error('Incomplete checkpoint receipt');
         save(fileFor(taskKey), task);
       } catch (err) {
-        // Intend.md item 5: a required checkpoint that cannot be made holds execution. The
+        // issue/2026-09-30-00-bootstrap/intend.md item 5: a required checkpoint that cannot be made holds execution. The
         // user may opt out for local execution only (checkpointOptions.onFailure = "warn");
         // a handoff always needs a receipt.
         if ((config.checkpointOptions?.onFailure ?? 'hold') === 'warn' && !willDelegate) {

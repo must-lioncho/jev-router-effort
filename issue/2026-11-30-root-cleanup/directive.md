@@ -1,0 +1,3 @@
+# Directive
+
+Checkpoint: `refs/jev/checkpoints/docs-context-layout/20261129T190317850Z-567adda81fcb`. Before deletion, the SHA-256 of `server.mjs` (`6df92d85127fdc41…`) and `english_voice_tutor.html` (`a9948fe05722aa74…`) on disk matched the checkpoint copies, so both are recoverable with `git show <ref>:<path>`. Move `Intend.md` and `DIRECTIVE.md` with `git mv`. Update path references in code comments, the execution-safeguards spec, `CLAUDE.md`, `AGENTS.md` and `CONTEXT.md`. Leave historical issue text, generated evidence labels and test example strings unchanged. Do not touch files another session has modified. Commit only this issue's paths.
