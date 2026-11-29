@@ -1,26 +1,51 @@
 # Result
 
-**Pipeline: 27/27 pass. Routing coverage: 3 of 9 target model × effort cells were realized; the router chose `low` effort in every case.**
+**Verdict: the router works; the first test cases were the cause of the all-`low` result.** With reasoning-graded coding prompts, 27/27 ACP cases routed exactly as JEV decides when called directly, and medium and high effort both appeared.
 
-All 27 ACP cases ended with `end_turn`, passed the deterministic answer check, wrote a fresh JEV receipt, and logged no "Routing unavailable" fallback. The middleware log shows the service tier each alias requires: none for normal, `priority` for fast, and `ultrafast` for ultrafast.
+## Method: two layers
 
-## Routed model and effort (from JEV receipts)
+- **Layer A (classifier reference).** `harness/layerA.mjs` calls the same Node code Hermes uses (`startHermesRouter` + `askJev`) without Hermes. It records JEV's raw answer next to the final decision. It uses the live OAuth catalog, seed `gpt-6.2-sol`, `currentEffort=medium` (profile default), and about 14k context tokens. Each prompt runs 3 times for the normal candidate set and 3 times for the ultrafast candidate set. The fast alias has the same candidate set as normal, because every listed model offers `priority`.
+- **Layer B (end to end).** `harness/e2e27v2.py` drives `hermes acp`, the Orca Chat protocol. It runs 9 prompts × 3 speed aliases, one fresh session per case, in a temporary working directory. Each case is attributed by Hermes session ID: the session row in `state.db` (matched by cwd), then the receipt `hermes-<id>.json`, then the agent.log lines tagged with that ID.
 
-| Speed alias | Routed choices (9 prompts) | Reason | Confidence range |
-|---|---|---|---|
-| `jev-router-auto` (normal) | gpt-5.6-luna/low ×8, gpt-5.6-terra/low ×1 (mid-high) | jev | 0.39–0.81 |
-| `jev-router-auto-fast` (priority) | gpt-5.6-luna/low ×8, gpt-5.6-terra/low ×1 (mid-high) | jev | 0.37–0.83 |
-| `jev-router-auto-ultrafast` | gpt-6.1-sol/low ×9 | jev/no-change | 0.60–0.90 |
+Decision rule: if Layer A gives medium or high and Layer B gives low for the same prompt, the integration is broken. If both agree, the earlier result came from the prompts.
 
-Wall time per case was 3.5–8.4 s. The prompts were short, so these times do not compare speed tiers.
+## Evidence
 
-## Findings
+| Check | Result |
+|---|---|
+| Old prompts, Layer A (control) | 18/18 `low`. These match the first ACP run exactly, so the old prompts produced `low` at the classifier itself. |
+| New prompts, Layer A stability | 53/54 repeats identical. One case varied: ultrafast terra-high picked 6.2-sol on 2 runs and 6.1-sol on 1, both with medium effort. |
+| New prompts, Layer B = Layer A | **27/27** |
+| Service tier per alias (normal none / fast `priority` / ultrafast `ultrafast`) | **27/27** |
+| Tool continuations reuse one decision per turn | 27/27 (up to 7 calls per turn) |
+| Turn completed with a correct answer | 27/27 after one rerun (see the infrastructure section) |
 
-1. **The effort axis was not exercised.** JEV chose `low` for all 27 prompts, including the LRU cache and the CRT puzzle. All answers were still correct, so this run shows no quality failure. It also gives no evidence for `medium` or `high` routing. Under the maintenance contract, insufficient evidence keeps the existing routing, so no policy change was made.
-2. **The model axis was partly exercised.** Three models appeared: luna, terra (one case per tier), and 6.1-sol (ultrafast only).
-3. **Ultrafast limits the candidate list.** The catalog offers `ultrafast` only for gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-sol and gpt-6-astra. Luna and terra cannot appear under that alias. This is the designed behavior.
-4. **Unexplained label:** every ultrafast receipt says `jev/no-change` but records gpt-6.1-sol, while the picker seed is gpt-6.2-sol. Not investigated.
+Routed choices for the normal and fast aliases (identical for both):
+
+| Prompt | Routed | Reason |
+|---|---|---|
+| luna-low, luna-med | gpt-5.6-luna / low | jev |
+| luna-high, terra-med, terra-high | gpt-5.6-terra / medium | jev |
+| terra-low, sol-low | gpt-6.2-sol / low | low-confidence-no-downgrade |
+| sol-med (zero-downtime migration) | gpt-5.6-sol / **high** | jev |
+| sol-high (lock held across await) | gpt-5.6-sol / medium | jev |
+
+Ultrafast restricts candidates to sol and astra models, so every case used 6.1-sol or 6.2-sol, with low, medium or high effort.
+
+Realized model × effort cells: luna-low, terra-medium, sol-low, sol-medium, sol-high (5 of 9).
+
+## Why 4 cells did not appear (policy, not defects)
+
+- **luna-medium/high and terra-high.** Both JEV questions ask for the cheapest model and the lowest effort that can finish in one pass. When a task needs more reasoning, JEV moves to a stronger model rather than raising effort on a small model. Those cells conflict with the routing goal, so a prompt cannot target them reliably.
+- **terra-low.** JEV chose terra/low with confidence below 0.3. The policy refuses a low-confidence downgrade from the seed (`low-confidence-no-downgrade`), so the seed gpt-6.2-sol/low was kept.
+- **`jev/no-change` with a different model** (the open item from the first run) is explained. `decide()` compares tiers, not model names. 6.1-sol, 5.6-sol and 6.2-sol are all opus tier, so a version change inside that tier is labelled no-change.
+
+## Harness and infrastructure issues
+
+- **First-harness attribution flaw.** The first harness matched receipts by file modification time. Other Hermes sessions writing at the same time made 4 cases look wrong. Matching by session ID fixed all 4. The first run's conclusion still holds, because the Layer A control reproduces its 18 decisions.
+- **sol-med took about 5.5 minutes in all three speeds.** Hermes loaded its `plan` skill and asked to write a file. The harness did not answer the edit-approval request, and Hermes denied it after a 300 s wait. This is a harness artifact. In Orca the user would see an approval prompt.
+- **One turn was interrupted** ("Gateway shutting down") by a gateway restart outside this test. The rerun passed: gpt-5.6-sol/medium, the same as Layer A.
 
 ## Limits
 
-The Orca GUI was not clicked; the test drove the same ACP calls that Orca Chat makes. A receipt shows what the middleware selected. It does not prove which model the provider served. Confidence values are routing scores, not success probabilities.
+These were single-turn prompts in a fresh session. Multi-turn sessions and the effect of large context on the downgrade rule were not tested. A receipt shows the middleware's choice; it does not prove which model the provider served. Confidence is a routing score, not a success probability. No routing change was made. `layerA.mjs` needs a local `catalog.json` from the account's OAuth catalog, which is not committed.

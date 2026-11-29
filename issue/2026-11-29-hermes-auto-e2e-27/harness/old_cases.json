@@ -1,0 +1,74 @@
+[
+ {
+  "id": "old-small-low",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "What is the capital of Japan? Answer with one word only."
+ },
+ {
+  "id": "old-small-med",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "Convert 3.5 hours to minutes. Reply with the number only."
+ },
+ {
+  "id": "old-small-high",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "Is 221 a prime number? Reply \"yes\" or \"no\" and the factors if no, nothing else."
+ },
+ {
+  "id": "old-mid-low",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "Write a Python one-liner that reverses a string s. Code only, no explanation."
+ },
+ {
+  "id": "old-mid-med",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "Write a Python function is_palindrome(s) that ignores case and non-alphanumeric characters. Code only."
+ },
+ {
+  "id": "old-mid-high",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "In Python, write an LRU cache class with get(key) and put(key, value) in O(1) using OrderedDict, capacity given in __init__. Code only."
+ },
+ {
+  "id": "old-large-low",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "List the three primary colors of light, comma-separated, nothing else."
+ },
+ {
+  "id": "old-large-med",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "A train leaves at 09:40 and arrives at 13:15 the same day. How long is the trip? Reply as \"Xh Ym\" only."
+ },
+ {
+  "id": "old-large-high",
+  "target": [
+   null,
+   null
+  ],
+  "prompt": "Find the smallest positive integer n such that n mod 3 = 2, n mod 5 = 3, and n mod 7 = 2. Think carefully, then reply with the number only on the last line."
+ }
+]
