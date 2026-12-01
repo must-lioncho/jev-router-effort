@@ -1,0 +1,6 @@
+# Result
+
+- Installed baseline identified as Orca v1.4.281. The Hermes ACP adapter ignored `service_tier`; model aliases were not the UI control. The patch maps the active subscription route’s advertised tiers to Orca’s existing Speed picker, maps Standard back to Hermes `normal`, and forwards valid selections via the native per-session ACP setter. It does not infer tiers for Claude, other routes, or unobserved models.
+- The isolated release checkout patch is `orca-v1.4.281.patch` (reverse-apply check passed on the patched tree). A focused test reproduced the missing `serviceTier` before the fix. Focused Orca tests passed (5), the final Orca change gate passed (28/28), `build:electron-vite` succeeded, and JEV `npm test` passed (305 passed, 1 skipped).
+- On the live Hermes ACP process, `openai-codex:gpt-6.2-sol` exposed Normal/Fast/Auto/Cold/Ultrafast. Writes to Fast and back to Normal were confirmed by native readback in an isolated test session. This did not send a model prompt or prove provider-side latency.
+- `Jev Router Auto` still does not advertise native speed via Hermes ACP; its existing separate model rows remain unchanged. This patch does not claim native speed support for that alias. The installed Orca app was not replaced or restarted, and the rendered GUI was not exercised. Source and Electron build only; no app deployment, push, or commit.

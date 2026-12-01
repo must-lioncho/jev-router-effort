@@ -1,0 +1,228 @@
+diff --git a/src/main/acp/acp-dialects/acp-dialect.ts b/src/main/acp/acp-dialects/acp-dialect.ts
+index 47634c65..da4d1d25 100644
+--- a/src/main/acp/acp-dialects/acp-dialect.ts
++++ b/src/main/acp/acp-dialects/acp-dialect.ts
+@@ -282,6 +282,7 @@ export type AcpDialect = {
+   builtinCommands?(initialized: InitializeResponse): (command: AvailableCommand) => boolean
+   /** This agent's fast parameter, mapped to Orca's fast mode toggle. */
+   fastConfigId?: string
++  serviceTierConfigId?: string
+   /** This agent's on/off thinking parameter, written only for a CLI model id that names it. */
+   thinkingConfigId?: string
+   /** This agent's mode values, mapped to Orca's Build/Plan interaction mode. */
+diff --git a/src/main/acp/acp-dialects/hermes-dialect.ts b/src/main/acp/acp-dialects/hermes-dialect.ts
+index b9c04949..46c403db 100644
+--- a/src/main/acp/acp-dialects/hermes-dialect.ts
++++ b/src/main/acp/acp-dialects/hermes-dialect.ts
+@@ -89,6 +89,7 @@ function decisionRequest(method: string, params: unknown): AcpRequestPresentatio
+ }
+ 
+ export const HERMES_ACP_DIALECT: AcpDialect = {
++  serviceTierConfigId: 'service_tier',
+   normalizeToolUpdate,
+   // Titles are `<tool>: <preview>`; the preview is the call's input, not its name.
+   toolName: (update) => (update.title ? TOOL_TITLE.exec(update.title)?.[1] : undefined),
+diff --git a/src/main/acp/options/acp-model-menu.ts b/src/main/acp/options/acp-model-menu.ts
+index 0a303e54..820cfc35 100644
+--- a/src/main/acp/options/acp-model-menu.ts
++++ b/src/main/acp/options/acp-model-menu.ts
+@@ -7,6 +7,62 @@ import type { SessionConfigOption, SessionModelState } from '../generated/acp-pr
+ 
+ type SelectOption = Extract<SessionConfigOption, { type: 'select' }>
+ 
++export function serviceTierWrite(option: SelectOption | null, value: string) {
++  const native = value === 'default' ? 'normal' : value
++  return option && acpSelectChoices(option).some((choice) => choice.value === native)
++    ? { method: 'config' as const, configId: option.id, value: native }
++    : null
++}
++
++export function acpCurrentModelMenu(
++  dialect: Pick<AcpDialect, 'modelEfforts' | 'familyEfforts'>,
++  state: SessionModelState | null,
++  modelOption: SelectOption | null,
++  effort: SelectOption | null,
++  speed: (model: string | undefined) => SelectOption | null
++): Pick<AgentSessionOptionsResult, 'models' | 'current'> {
++  const currentModel = (modelOption?.currentValue ?? state?.currentModelId) || undefined
++  const models = acpModelMenuModels({
++    dialect,
++    modelOption,
++    effortOption: effort,
++    state,
++    currentModel
++  })
++  const speedOption = speed(currentModel)
++  const tiers = speedOption
++    ? acpSelectChoices(speedOption)
++        .filter(({ value }) => value !== 'normal')
++        .map(({ value, name, description }) => ({
++          value,
++          label: name,
++          description: description ?? undefined
++        }))
++    : []
++  return {
++    models: tiers.length
++      ? models.map((model) =>
++          model.id === currentModel ? { ...model, serviceTiers: tiers } : model
++        )
++      : models,
++    current: {
++      ...(currentModel ? { model: currentModel } : {}),
++      ...(effort ? { effort: effort.currentValue } : {}),
++      ...(speedOption
++        ? {
++            serviceTier:
++              speedOption.currentValue === 'normal' ? 'default' : speedOption.currentValue
++          }
++        : {}),
++      confirmed: [
++        ...(currentModel ? ['model'] : []),
++        ...(effort ? ['effort'] : []),
++        ...(speedOption ? ['serviceTier'] : [])
++      ]
++    }
++  }
++}
++
+ /** Native choices never establish an unobserved model's capability or configured default. */
+ export function acpModelMenuModels(input: {
+   dialect: Pick<AcpDialect, 'modelEfforts' | 'familyEfforts'>
+diff --git a/src/main/acp/options/acp-structured-options.ts b/src/main/acp/options/acp-structured-options.ts
+index 8fe5eb3a..0c58c7e7 100644
+--- a/src/main/acp/options/acp-structured-options.ts
++++ b/src/main/acp/options/acp-structured-options.ts
+@@ -1,5 +1,5 @@
+ import { acpEffortOption, acpInteractionModeValue, acpSelectChoices } from './acp-select-choices'
+-import { acpModelMenuModels, withFastModeOption } from './acp-model-menu'
++import { acpCurrentModelMenu, serviceTierWrite, withFastModeOption } from './acp-model-menu'
+ import { acpInitializeForkSupport } from '../capabilities/acp-fork-support'
+ import { acpSessionSlashCommand } from './acp-session-slash-command'
+ import type { AgentSessionSlashCommand } from '../../../shared/agent-session/agent-session-wire'
+@@ -43,6 +43,7 @@ export class AcpStructuredOptions {
+       | 'builtinCommands'
+       | 'skillDescription'
+       | 'fastConfigId'
++      | 'serviceTierConfigId'
+       | 'thinkingConfigId'
+       | 'interactionModes'
+     > = {}
+@@ -100,6 +101,7 @@ export class AcpStructuredOptions {
+       // Each model has its own effort, thinking and Fast defaults, so all are written again.
+       this.appliedInput.delete('effort')
+       this.appliedInput.delete('fastMode')
++      this.appliedInput.delete('serviceTier')
+       this.appliedInput.delete('thinking')
+       this.unobservedCurrent.add('effort')
+     }
+@@ -223,6 +225,9 @@ export class AcpStructuredOptions {
+   refusesEffort = (value: string) => this.effortOption() !== null && !this.offersEffort(value)
+ 
+   write(key: string, value: string): AcpOptionWrite | null {
++    if (key === 'serviceTier') {
++      return serviceTierWrite(this.serviceTierOption(this.currentValues().model), value)
++    }
+     if (key === 'fastMode' || key === 'thinking') {
+       const option = this.idSelect(
+         key === 'fastMode' ? this.dialect.fastConfigId : this.dialect.thinkingConfigId
+@@ -258,34 +263,23 @@ export class AcpStructuredOptions {
+       : value === 'plan'
+   }
+ 
+-  /** Native choices never establish an unobserved model's capability or configured default. */
+-  read(): Pick<
+-    AgentSessionOptionsResult,
+-    'models' | 'current' | 'forkSupport' | 'fastModeSupport'
+-  > {
+-    const modelOption = this.select('model')
+-    const effortOption = this.effortOption()
+-    const currentModel = (modelOption?.currentValue ?? this.models?.currentModelId) || undefined
+-    const models = acpModelMenuModels({
+-      dialect: this.dialect,
+-      modelOption,
+-      effortOption,
+-      state: this.models,
+-      currentModel
+-    })
+-    const confirmed = [...(currentModel ? ['model'] : []), ...(effortOption ? ['effort'] : [])]
+-    const menu = {
+-      models,
+-      forkSupport: this.forkSupport,
+-      current: {
+-        ...(currentModel ? { model: currentModel } : {}),
+-        ...(effortOption ? { effort: effortOption.currentValue } : {}),
+-        confirmed
+-      }
+-    }
+-    return withFastModeOption(menu, this.idSelect(this.dialect.fastConfigId))
++  read() {
++    const menu = acpCurrentModelMenu(
++      this.dialect,
++      this.models,
++      this.select('model'),
++      this.effortOption(),
++      this.serviceTierOption
++    )
++    return withFastModeOption(
++      { ...menu, forkSupport: this.forkSupport },
++      this.idSelect(this.dialect.fastConfigId)
++    )
+   }
+ 
++  private serviceTierOption = (model: string | undefined): SelectOption | null =>
++    this.idSelect(model?.startsWith('openai-codex:') ? this.dialect.serviceTierConfigId : undefined)
++
+   /** Unpicked new-session default: null if unlisted, undefined if the session cannot establish it. */
+   configuredDefault(): AgentModelCatalogConfiguredChoice | null | undefined {
+     const { models, current } = this.read()
+diff --git a/src/main/acp/session/acp-structured-agent-definitions.ts b/src/main/acp/session/acp-structured-agent-definitions.ts
+index 3159e128..c5b1de44 100644
+--- a/src/main/acp/session/acp-structured-agent-definitions.ts
++++ b/src/main/acp/session/acp-structured-agent-definitions.ts
+@@ -50,6 +50,7 @@ export function acpStructuredAgentDefinition(spec: AcpLaunchSpec): StructuredAge
+       acceptsKey: (key) =>
+         isAcpStructuredOptionKey(key) ||
+         (spec.dialect.fastConfigId !== undefined && key === 'fastMode') ||
++        (spec.dialect.serviceTierConfigId !== undefined && key === 'serviceTier') ||
+         (spec.dialect.interactionModes !== undefined && key === 'interactionMode'),
+       // Populate catalogs from live agents.
+       fallbackModels: () => null,
+diff --git a/src/main/acp/turns/acp-message-execution-options.ts b/src/main/acp/turns/acp-message-execution-options.ts
+index 0a160521..2f77fe93 100644
+--- a/src/main/acp/turns/acp-message-execution-options.ts
++++ b/src/main/acp/turns/acp-message-execution-options.ts
+@@ -36,7 +36,7 @@ export async function applyAcpMessageOptions(
+   session: AcpStructuredSession,
+   requested: AgentSessionExecutionOptions | undefined,
+   setOption: (
+-    key: 'interactionMode' | 'model' | 'thinking' | 'effort' | 'fastMode',
++    key: 'interactionMode' | 'model' | 'thinking' | 'effort' | 'fastMode' | 'serviceTier',
+     value: string
+   ) => Promise<unknown>,
+   isCurrent: () => boolean,
+@@ -49,7 +49,14 @@ export async function applyAcpMessageOptions(
+   }
+   const options = withListedModel(session, requested)
+   // Thinking precedes effort, so a model's effort is set on the thinking mode it runs.
+-  for (const key of ['interactionMode', 'model', 'thinking', 'effort', 'fastMode'] as const) {
++  for (const key of [
++    'interactionMode',
++    'model',
++    'thinking',
++    'effort',
++    'fastMode',
++    'serviceTier'
++  ] as const) {
+     const value = key === 'effort' ? offeredEffort(session, options.effort) : options[key]
+     if (
+       key === 'effort' &&
+@@ -68,7 +75,7 @@ export async function applyAcpMessageOptions(
+       (key === 'interactionMode'
+         ? !session.options.needsInteractionMode(value)
+         : session.options.appliedInput.get(key) === value ||
+-          (key === 'fastMode' || key === 'thinking'
++          (key === 'fastMode' || key === 'thinking' || key === 'serviceTier'
+             ? !session.options.write(key, value)
+             : session.options.matchesNativeRestoredOption(key, value) ||
+               (key === 'effort' && !session.options.offersEffort(value))))
