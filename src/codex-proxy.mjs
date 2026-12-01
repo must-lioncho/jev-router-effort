@@ -234,9 +234,10 @@ export function codexTaskHistory(body) {
 }
 
 export function addJevModel(catalog) {
-  if (!Array.isArray(catalog?.models) || catalog.models.some((model) => model.slug === CODEX_AUTO_MODEL)) {
+  if (!Array.isArray(catalog?.models)) {
     return catalog;
   }
+  catalog.models = catalog.models.filter((model) => !isCodexRouterModel(model.slug));
   const template =
     catalog.models.find((model) => model.slug === codexModelOf("sonnet")) ??
     catalog.models.find((model) => model.visibility === "list") ??
@@ -254,6 +255,7 @@ export function addJevModel(catalog) {
       seenEfforts.add(level.effort);
       effortLevels.push(level);
     }
+    if (model.supported_in_api === false || !availableTiers().includes(codexTierOf(model.slug))) continue;
     for (const tier of model.service_tiers ?? []) {
       if (!tier?.id || seenServiceTiers.has(tier.id)) continue;
       seenServiceTiers.add(tier.id);
@@ -265,9 +267,6 @@ export function addJevModel(catalog) {
       additionalSpeedTiers.push(tier);
     }
   }
-  const ultrafastTemplate = catalog.models.find((model) =>
-    model.supported_in_api !== false && availableTiers().includes(codexTierOf(model.slug)) &&
-    serviceTierIdsOf(model).has(ULTRAFAST));
   const auto = {
     ...template,
     slug: CODEX_AUTO_MODEL,
@@ -283,25 +282,10 @@ export function addJevModel(catalog) {
       ...effortLevels,
     ],
     default_service_tier: null,
-    service_tiers: serviceTiers.filter((tier) => tier.id !== ULTRAFAST),
-    additional_speed_tiers: additionalSpeedTiers.filter((tier) => tier !== ULTRAFAST),
+    service_tiers: serviceTiers,
+    additional_speed_tiers: additionalSpeedTiers,
   };
-  const rows = [auto];
-  if (ultrafastTemplate) {
-    rows.push({
-      ...ultrafastTemplate,
-      slug: CODEX_ULTRAFAST_MODEL,
-      display_name: "Jev Router Ultrafast",
-      description: "Jev routes among models that support Ultrafast.",
-      visibility: "list",
-      supported_in_api: true,
-      priority: 1,
-      upgrade: null,
-      default_reasoning_level: CODEX_AUTO_EFFORT,
-      supported_reasoning_levels: auto.supported_reasoning_levels,
-    });
-  }
-  catalog.models.unshift(...rows);
+  catalog.models.unshift(auto);
   return catalog;
 }
 
@@ -342,7 +326,7 @@ export const upstreamFor = (
   apiBaseURL = API_BASE_URL,
 ) => /\/models(?:\?|$)/.test(path) || headers["chatgpt-account-id"] ? chatgptBaseURL : apiBaseURL;
 
-export function jevDecisionEvents({ tier, model = codexModelOf(tier), effort, effortMode, confidence, effortConfidence, reason, capabilities = "", checkpoint = null }) {
+export function jevDecisionEvents({ tier, model = codexModelOf(tier), effort, effortMode, confidence, effortConfidence, reason, capabilities = "", speedNotice = "", checkpoint = null }) {
   const detail = confidence == null ? reason : `${reason}, confidence ${confidence.toFixed(2)}`;
   const effortDetail = effort
     ? effortMode === CODEX_AUTO_EFFORT
@@ -350,9 +334,10 @@ export function jevDecisionEvents({ tier, model = codexModelOf(tier), effort, ef
       : `, effort ${effort} (manual)`
     : "";
   const id = `jev-${randomUUID()}`;
-  const text = reason.startsWith("jev-unavailable")
+  const routeText = reason.startsWith("jev-unavailable")
     ? `[Jev] unavailable; using ${model}. Add JEV_API_KEY=... to ~/.jev-router.env and restart jev-codex.`
     : `[Jev] routed this turn to ${model} (${detail}${effortDetail}).${capabilities ? ` ${capabilities}.` : ""}${checkpointWarning(checkpoint)}`;
+  const text = speedNotice ? `${routeText} ${speedNotice}` : routeText;
   const item = {
     type: "message",
     role: "assistant",
@@ -406,9 +391,8 @@ export async function startCodexProxy({
             writeFileSync(`${process.env.JEV_DUMP}.${Date.now()}.json`, JSON.stringify(body, null, 2));
           }
           if (isCodexRouterModel(body.model)) {
-            const ultrafast = body.model === CODEX_ULTRAFAST_MODEL;
-            if (ultrafast) body.service_tier = ULTRAFAST;
-            else if (body.service_tier === ULTRAFAST) delete body.service_tier;
+            if (body.model === CODEX_ULTRAFAST_MODEL) body.service_tier = ULTRAFAST;
+            const requestedSpeed = body.service_tier === "default" ? null : body.service_tier;
             // Codex may reuse its own catalog cache and never GET /models through us.
             // Fetch with this request's account credentials instead of inventing ids.
             if (!models.size) {
@@ -425,18 +409,20 @@ export async function startCodexProxy({
             }
             const key = codexConversationKey(body);
             tasks.assertLocal(key);
-            const candidates = codexModels(models).filter((model) =>
+            const compatible = codexModels(models).filter((model) =>
               availableTiers().includes(model.tier) &&
-              (!ultrafast || serviceTierIdsOf(models.get(model.id)).has(ULTRAFAST)) &&
               // Keep the CLI's wire format: Lite bodies cannot safely be sent
               // to legacy models merely by removing the protocol header.
               (req.headers["x-openai-internal-codex-responses-lite"] === undefined ||
                 models.get(model.id)?.use_responses_lite === true),
             );
+            const fastCandidates = requestedSpeed
+              ? compatible.filter((model) => serviceTierIdsOf(models.get(model.id)).has(requestedSpeed)) : [];
+            const candidates = fastCandidates.length ? fastCandidates : compatible;
+            const standardFallback = requestedSpeed && !fastCandidates.length;
+            if (standardFallback) body.service_tier = "default";
             const available = [...new Set(candidates.map((model) => model.tier))];
-            if (!candidates.length) throw new Error(ultrafast
-              ? "No compatible account models support Ultrafast; select Jev Router for standard speed"
-              : "No account models available for routing");
+            if (!candidates.length) throw new Error("No account models available for routing");
             const previousModel = states.get(key)?.model;
             const currentModel = candidates.some((model) => model.id === previousModel)
               ? previousModel : modelForTier(candidates, "opus");
@@ -511,6 +497,7 @@ export async function startCodexProxy({
                 checkpoint: jev?.checkpoint ?? null,
                 capabilities: capabilityResult.decision ?? null,
                 capabilityNotice: capabilityResult.notice,
+                speedNotice: standardFallback ? `${requestedSpeed === ULTRAFAST ? "Ultrafast" : requestedSpeed === "priority" ? "Fast" : requestedSpeed} unavailable for this request; using standard speed.` : "",
                 requestId: capability?.requestId ?? null,
                 jev: jev ? { request: jev.request, response: jev.response } : null,
                 at: Date.now(),
@@ -558,6 +545,12 @@ export async function startCodexProxy({
       const transport = target.protocol === "http:" ? http : https;
       const headers = { ...requestHeaders, host: target.host };
       delete headers["content-length"];
+      const isModels = req.method === "GET" && /\/models(?:\?|$)/.test(req.url ?? "");
+      if (isModels) {
+        headers["accept-encoding"] = "identity";
+        delete headers["if-none-match"];
+        delete headers["if-modified-since"];
+      }
       const upstream = transport.request(
         {
           hostname: target.hostname,
@@ -568,7 +561,6 @@ export async function startCodexProxy({
         },
         (response) => {
           const responseHeaders = { ...response.headers };
-          const isModels = req.method === "GET" && /\/models(?:\?|$)/.test(req.url ?? "");
           if (isModels) {
             const body = [];
             response.on("data", (chunk) => body.push(chunk));
@@ -580,6 +572,8 @@ export async function startCodexProxy({
                 for (const model of catalog.models) models.set(model.slug, model);
                 data = Buffer.from(JSON.stringify(catalog));
                 delete responseHeaders["content-length"];
+                delete responseHeaders.etag;
+                delete responseHeaders["last-modified"];
               } catch (err) {
                 debug(`could not extend Codex model catalog: ${err.message}`);
               }
