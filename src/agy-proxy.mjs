@@ -19,11 +19,12 @@ export const AGY_AUTO_MODEL = "jev-router";
 // next request so the model never reads Jev's notes as its own output.
 const NOTE = /\[Jev\] (?:routed this turn to|unavailable;)[^\n]*\n\n/g;
 
-// Only the two approved Gemini families are routed. Manual native choices stay untouched.
+// Only the two approved Gemini families are routed: Gemini 4 Hydrogen (the Flash line) and
+// Gemini 4 Neon (AGY's default deep-reasoning model). Manual native choices stay untouched.
 export function agyTierOf(id) {
   if (typeof id !== "string") return null;
-  if (/^gemini-3\.8-flash-(?:low|medium|high)$/.test(id)) return "haiku";
-  if (/^gemini-4-argon-(?:low|medium|high)$/.test(id)) return "opus";
+  if (/^gemini-4-hydrogen-(?:low|medium|high|xhigh)$/.test(id)) return "haiku";
+  if (/^gemini-4-neon-(?:low|medium|high|xhigh)$/.test(id)) return "opus";
   return null;
 }
 
@@ -434,9 +435,11 @@ export async function startAgyProxy({
 
   const choose = async (body, key, headers, images) => {
     const candidates = agyModels(catalog).filter((model) => availableTiers().includes(model.tier));
+    // With no routable family left in the catalog, fall back to AGY's default rather than
+    // failing the turn with a local 503 that AGY shows as "Model unavailable".
     const fallback = candidates.some((model) => model.id === catalog?.defaultAgentModelId)
       ? catalog.defaultAgentModelId
-      : candidates[0]?.id;
+      : candidates[0]?.id ?? catalog?.defaultAgentModelId;
     const previous = states.get(key)?.model;
     const currentModel = candidates.some((model) => model.id === previous) ? previous : fallback;
     const prompt = agyNewTurnPrompt(body);

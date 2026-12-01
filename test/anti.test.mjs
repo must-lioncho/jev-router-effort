@@ -114,7 +114,7 @@ process.exit(37);
   chmodSync(join(temp, "jev-agy"), 0o755);
   const env = { PATH: `${temp}:${dirname(process.execPath)}:/usr/bin:/bin`, HOME: temp };
   const helper = join(root, "src/agy-shell.zsh");
-  const args = ["--dangerously-skip-permissions", "--model", "gemini-4-argon-high", "-p", "a quoted prompt with spaces"];
+  const args = ["--dangerously-skip-permissions", "--model", "gemini-4-neon-high", "-p", "a quoted prompt with spaces"];
   const routed = spawnSync("zsh", ["-f", "-c", 'alias agy=false\nsource "$1"\nsource "$1"\nshift\nagy "$@"', "test", helper, ...args], { env });
   assert.equal(routed.status, 37, routed.stderr?.toString());
   assert.deepEqual(JSON.parse(readFileSync(record, "utf8")), args);
