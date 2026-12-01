@@ -42,6 +42,21 @@ jev-claude
 라우팅 없이 해당 CLI를 실행합니다. `npm install -g jev-router`는 이 버전이 아닌
 원작자의 npm 패키지를 설치합니다.
 
+## Hermes: 채팅·터미널 모델과 effort 자동 선택
+
+`npm link` 후 `jev-hermes --install-only`를 한 번 실행하면 현재 Hermes 프로필에
+공식 플러그인이 활성화됩니다. 이후 기존 `hermes` 명령과 Orca의 Hermes **Chat·Terminal
+모두** 매 턴 모델과 effort를 자동 선택합니다. Orca 실행 명령을 바꿀 필요는 없습니다.
+
+현재 지원 범위는 Hermes의 기존 **Codex OAuth 로그인에서 이용 가능한 GPT 모델**입니다.
+다른 제공자는 기존 방식 그대로 사용합니다. 도구 실행이 이어지는 동안에는 같은 선택을
+유지하고, 라우팅 장애 시에는 기존 모델·effort로 계속하며 공통 서버를 종료하지 않습니다.
+
+활성화 중 `/model`·`/reasoning`은 고정값이 아닌 시작값입니다. 화면의 모델 표시가 시작값에
+머물 수 있으며, 실제 선택은 게이트웨이 로그와 세션별 비공개 기록에 남습니다.
+고정 모델로 돌아가려면 `hermes plugins disable jev-hermes`를 실행하세요.
+[설정·지원 범위·검증 방법](docs/hermes.md)
+
 ## GLM: `jev-glm`
 
 `jev-glm`은 ZAI CLI(`glm` 런처, 없으면 `zai`)를 열고 매 턴 `glm-5.3-flash`, `glm-5.2`,

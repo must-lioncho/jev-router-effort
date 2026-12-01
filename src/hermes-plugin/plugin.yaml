@@ -1,0 +1,4 @@
+name: jev-hermes
+version: "0.1.0"
+description: "Automatic per-turn Codex OAuth model/effort routing for Hermes ACP, CLI and TUI."
+author: mustcompany

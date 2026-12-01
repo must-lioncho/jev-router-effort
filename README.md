@@ -27,6 +27,7 @@ Each CLI retains its native interface, tools, sessions, permissions, and authent
 | --- | --- | --- | --- |
 | `jev-claude` | Claude Code | Existing `claude login` | Status line |
 | `jev-codex` | OpenAI Codex | Existing `codex login` | Commentary line |
+| `jev-hermes` | Hermes Chat (ACP), CLI and TUI | Existing Hermes Codex OAuth login | Gateway log + private per-session receipt |
 | `jev-agy` / `jev -A` / `jev-a` / `jev-anti` / `jev-antigravity` | AGY (Antigravity CLI) | Existing AGY login | First streamed line |
 | `jev-glm` | ZAI CLI (`glm` / `zai`, z.ai GLM) | Existing z.ai key | First streamed line |
 
@@ -96,6 +97,20 @@ jev-codex exec "fix the failing test"
 
 For a local checkout, `npm link` installs the commands. Without it, run
 `node bin/jev-claude.mjs` or `node bin/jev-codex.mjs`.
+
+## Hermes (`jev-hermes`)
+
+Run `jev-hermes --install-only` once after linking the package. It enables a profile-wide
+official execution-middleware plugin, so ordinary `hermes`, Orca Hermes Chat and Terminal
+all select model and effort automatically. No Orca command/PATH override is needed.
+It currently routes supported GPT models through Hermes's existing Codex OAuth login;
+other providers remain native. Tool continuations retain the turn's decision. A routing
+failure preserves the native request instead of terminating the shared gateway.
+
+`/model` and `/reasoning` remain initial seeds while enabled, not pins. The native status
+bar may still show the seed, not the routed model. Decisions are logged by the gateway
+and saved as private per-session receipts. Disable automatic selection with
+`hermes plugins disable jev-hermes`. See [Hermes setup, boundaries and verification](docs/hermes.md).
 
 ## Antigravity (`jev-agy`)
 
@@ -277,9 +292,11 @@ may also remove them during normal temporary-file cleanup.
 ![Jev Router in the OpenAI Codex model picker](docs/codex-model-picker.png)
 
 `jev-codex` launches Codex with a temporary **Jev Router** provider and selects `jev-router`.
-It starts in standard speed with Auto reasoning. Choose **Jev Router Ultrafast**
-in `/model` (or launch with `jev-codex --model jev-router-ultrafast`) to opt in.
-That entry appears only when the account catalog has an eligible Ultrafast model.
+It starts at Standard speed with Auto reasoning. Keep **Jev Router** selected and use
+the client's **Speed** menu to switch between Standard and any Fast or Ultrafast
+options advertised for the account. A speed change applies to subsequent requests
+without switching models in the picker. If no compatible model supports the selected
+speed for a request, the router falls back to Standard.
 The native `/model` picker still contains the models available to the account. Selecting a
 concrete model pauses routing; selecting **Jev Router** resumes it.
 

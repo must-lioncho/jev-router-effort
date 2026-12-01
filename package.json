@@ -17,6 +17,7 @@
     "jev-antigravity": "bin/jev-anti.mjs",
     "jev-claude": "bin/jev-claude.mjs",
     "jev-codex": "bin/jev-codex.mjs",
+    "jev-hermes": "bin/jev-hermes.mjs",
     "jev-glm": "bin/jev-glm.mjs",
     "jev-explain": "bin/jev-explain.mjs",
     "jev-maintain": "bin/jev-maintain.mjs"
@@ -37,6 +38,7 @@
     "docs/improvement-harness.md",
     "docs/execution-safeguards.md",
     "docs/capability-routing.md",
+    "docs/hermes.md",
     "README.md"
   ],
   "keywords": [

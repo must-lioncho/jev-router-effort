@@ -1,0 +1,4 @@
+name: jev-hermes-codex
+version: "0.1.0"
+description: "Codex OAuth-only model/effort routing; active only under jev-hermes-codex."
+author: mustcompany
